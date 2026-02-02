@@ -1,0 +1,70 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: service-a
+
+# URL của Service B
+service-b:
+  url: http://localhost:8082
+
+# Cấu hình Resilience4J
+resilience4j:
+  # Circuit Breaker Configuration
+  circuitbreaker:
+    instances:
+      serviceB:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 10s
+        failureRateThreshold: 50
+        eventConsumerBufferSize: 10
+        recordExceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+  
+  # Retry Configuration
+  retry:
+    instances:
+      serviceB:
+        maxAttempts: 3
+        waitDuration: 1s
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+        retryExceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+  
+  # Rate Limiter Configuration
+  ratelimiter:
+    instances:
+      serviceB:
+        limitForPeriod: 10
+        limitRefreshPeriod: 1s
+        timeoutDuration: 500ms
+  
+  # Bulkhead Configuration
+  bulkhead:
+    instances:
+      serviceB:
+        maxConcurrentCalls: 5
+        maxWaitDuration: 1s
+
+# Actuator endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,circuitbreakers,ratelimiters
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+    ratelimiters:
+      enabled: true
